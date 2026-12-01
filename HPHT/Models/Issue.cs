@@ -39,12 +39,15 @@ namespace HPHT.Models
 
         public bool IsRepeat { get; set; }
 
-        
 
-      
+        public int? IssueLabId { get; set; }
+
+        public string? IssueLabCode { get; set; }
+
         public DateTime? RepeatReturnDate { get; set; }
+        [NotMapped]
+        public string? IssueLabName { get; set; }
 
-        
         // Issue Audit
         public DateTime CreatedDate { get; set; }
         public string? CreatedBy { get; set; }

@@ -9,5 +9,9 @@
         public bool IsRepeat { get; set; }
 
         public decimal? RepeatWeight { get; set; }
+
+        public DateTime? RepeatIssueDate { get; set; }
+
+        public string? RepeatIssueLabCode { get; set; }
     }
 }

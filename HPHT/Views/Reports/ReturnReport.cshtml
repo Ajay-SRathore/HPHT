@@ -1,0 +1,103 @@
+@model IEnumerable<HPHT.Models.Issues>
+@{
+    ViewData["Title"] = "Returned Stones Report";
+    var data = Model?.ToList() ?? new List<HPHT.Models.Issues>();
+    int totalClients = data.Select(x => x.ClientCode).Distinct().Count();
+    int totalPcs = data.Sum(x => x.PCS ?? 0);
+    decimal issueWeight = data.Sum(x => x.IssueWeight ?? 0);
+    decimal returnWeight = data.Sum(x => x.RETURNWEIGHT ?? 0);
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Returned Stones Report</h2>
+            <div class="text-muted">Return Date • Client-wise • All Clients</div>
+        </div>
+        <a asp-action="ExportReturnReport"
+           asp-route-ccode="@ViewBag.CCode"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn btn-success">
+            Export Excel
+        </a>
+    </div>
+
+    @await Html.PartialAsync("_ReportFilters")
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Clients</small><h3>@totalClients</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Returned Stones</small><h3>@data.Count</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Return Weight</small><h3>@returnWeight.ToString("N3")</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>PCS</small><h3>@totalPcs</h3></div></div></div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">Client-wise Summary</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped mb-0">
+                <thead><tr><th>Client</th><th>Returned Stones</th><th>PCS</th><th>Issue Weight</th><th>Return Weight</th></tr></thead>
+                <tbody>
+                @foreach (var g in data.GroupBy(x => x.Client?.Name ?? x.CLIENTNAME ?? "Unknown Client").OrderBy(x => x.Key))
+                {
+                    <tr>
+                        <td>@g.Key</td>
+                        <td>@g.Count()</td>
+                        <td>@g.Sum(x => x.PCS ?? 0)</td>
+                        <td>@g.Sum(x => x.IssueWeight ?? 0).ToString("N3")</td>
+                        <td>@g.Sum(x => x.RETURNWEIGHT ?? 0).ToString("N3")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header fw-bold">Returned Stones Details</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Return Date</th><th>Client</th><th>Client ID</th><th>KAID</th>
+                        <th>Sr No</th><th>Lot</th><th>Pkt</th><th>PCS</th>
+                        <th>Issue Weight</th><th>Return Weight</th><th>Issue Date</th>
+                        <th>Shape</th><th>Rough Type</th><th>Remarks</th><th>Returned By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var x in data)
+                {
+                    <tr>
+                        <td>@x.RETURNDATE?.ToString("dd-MM-yyyy")</td>
+                        <td>@(x.Client?.Name ?? x.CLIENTNAME)</td>
+                        <td>@x.ClientId</td>
+                        <td>@x.KAID</td>
+                        <td>@x.SrNo</td>
+                        <td>@x.LotNo</td>
+                        <td>@x.PktNo</td>
+                        <td>@x.PCS</td>
+                        <td>@x.IssueWeight?.ToString("N3")</td>
+                        <td>@x.RETURNWEIGHT?.ToString("N3")</td>
+                        <td>@x.IssueDate?.ToString("dd-MM-yyyy")</td>
+                        <td>@x.Shape</td>
+                        <td>@x.ROUGHTYPE</td>
+                        <td>@x.Remarks</td>
+                        <td>@x.ReturnedBy</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

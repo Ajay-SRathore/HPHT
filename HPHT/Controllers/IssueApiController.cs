@@ -59,14 +59,15 @@ namespace HPHT.Controllers
                     ClientCode = sheet.Cells[i, 3].Text,
                     KAID = sheet.Cells[i, 4].Text,
                     ClientId = sheet.Cells[i, 5].Text,
-                    pcs = sheet.Cells[i, 6].Text,
-                    issueWeight = sheet.Cells[i, 7].Text,
-                    shape = sheet.Cells[i, 8].Text,
-                    issueDate = sheet.Cells[i, 9].Text,
-                    roughType = sheet.Cells[i, 10].Text,
+
+                    issueWeight = sheet.Cells[i, 6].Text,
+                    shape = sheet.Cells[i, 7].Text,
+                    issueDate = sheet.Cells[i, 8].Text,
+                    roughType = sheet.Cells[i, 9].Text,
                     returnDate = sheet.Cells[i, 11].Text,
-                    returnWeight = sheet.Cells[i, 12].Text,
-                    remarks = sheet.Cells[i, 13].Text,
+                    returnWeight = sheet.Cells[i, 10].Text,
+                    remarks = sheet.Cells[i, 12].Text,
+                    issueLabCode = sheet.Cells[i, 13].Text.Trim()
 
                 });
             }
@@ -136,7 +137,36 @@ namespace HPHT.Controllers
                             });
                             continue;
                         }
+                        // Validate Issue Lab Code
 
+                        string labCode = item.IssueLabCode?.Trim() ?? "";
+
+                        if (string.IsNullOrWhiteSpace(labCode))
+                        {
+                            failedData.Add(new
+                            {
+                                KAID = item.KAID,
+                                Error = "Issue Lab Code is required"
+                            });
+
+                            continue;
+                        }
+
+                        var lab = await _context.Labs
+                            .FirstOrDefaultAsync(x =>
+                                x.LabCode == labCode &&
+                                x.IsActive);
+
+                        if (lab == null)
+                        {
+                            failedData.Add(new
+                            {
+                                KAID = item.KAID,
+                                Error = $"Invalid or inactive Lab Code: {labCode}"
+                            });
+
+                            continue;
+                        }
                         string clientId = item.ClientId.Trim();
                         string kaid = item.KAID.Trim();
 
@@ -176,7 +206,8 @@ namespace HPHT.Controllers
                             item.IssuedBy = User.Identity?.Name;
                             item.CreatedDate = DateTime.Now;
                             item.CreatedBy = User.Identity?.Name;
-
+                            item.IssueLabId = lab.Id;
+                            item.IssueLabCode = lab.LabCode;
                             item.IsReturned =
                                 item.RETURNDATE.HasValue ||
                                 item.RETURNWEIGHT.HasValue;
@@ -209,7 +240,12 @@ namespace HPHT.Controllers
                                 existingIssue.ReturnedOn = DateTime.Now;
                                 existingIssue.IsReturned = true;
                             }
-                          
+                            if (string.IsNullOrWhiteSpace(existingIssue.IssueLabCode))
+                            {
+                                existingIssue.IssueLabId = lab.Id;
+                                existingIssue.IssueLabCode = lab.LabCode;
+                            }
+
                         }
                     }
                     catch (Exception ex)
@@ -269,6 +305,8 @@ namespace HPHT.Controllers
                 ws.Cells[1, 1].Value = "Client ID";
                 ws.Cells[1, 2].Value = "KAID";
                 ws.Cells[1, 3].Value = "Issue Weight";
+                ws.Cells[1, 4].Value = "Issue Lab Code";
+
 
                 int row = 2;
 
@@ -277,6 +315,8 @@ namespace HPHT.Controllers
                     ws.Cells[row, 1].Value = item.ClientId;
                     ws.Cells[row, 2].Value = item.KAID;
                     ws.Cells[row, 3].Value = item.IssueWeight;
+                    ws.Cells[row, 4].Value = item.IssueLabCode;
+
                     row++;
                 }
 
@@ -325,7 +365,7 @@ namespace HPHT.Controllers
         IssueWeight = x.IssueWeight,
         ReturnWeight = x.RETURNWEIGHT,
         IsReturned = x.IsReturned,
-        
+
         IsRepeat = x.IsRepeat,
         RepeatCount = x.RepeatCount
     })
@@ -335,41 +375,122 @@ namespace HPHT.Controllers
         }
         [HttpPost("save-repeat")]
         public async Task<IActionResult> SaveRepeat(
-     [FromBody]
-    List<RepeatVM> model)
+      [FromBody] List<RepeatVM> model)
         {
             int updated = 0;
 
-            List<string> failed =
-                new();
+            List<string> failed = new();
+
+            if (model == null || !model.Any())
+                return BadRequest("No Repeat records received.");
 
             foreach (var row in model)
             {
-                var issue = await _context.Issues
-                    .FirstOrDefaultAsync(x => x.Id == row.Id);
-
-                if (issue == null)
+                try
                 {
-                    failed.Add($"{row.KAID} - Stone not found");
-                    continue;
-                }
+                    var issue = await _context.Issues
+                        .FirstOrDefaultAsync(x => x.Id == row.Id);
 
-                if (!issue.IsReturned)
+                    if (issue == null)
+                    {
+                        failed.Add($"{row.KAID} - Stone not found");
+                        continue;
+                    }
+
+                    if (!issue.IsReturned)
+                    {
+                        failed.Add($"{row.KAID} - Original Issue not returned");
+                        continue;
+                    }
+
+                    if (!row.IsRepeat)
+                        continue;
+
+                    if (!row.RepeatWeight.HasValue ||
+                        row.RepeatWeight.Value <= 0)
+                    {
+                        failed.Add($"{row.KAID} - Valid Repeat Weight required");
+                        continue;
+                    }
+
+                    if (!row.RepeatIssueDate.HasValue)
+                    {
+                        failed.Add($"{row.KAID} - Repeat Issue Date required");
+                        continue;
+                    }
+
+                    string labCode = row.RepeatIssueLabCode?.Trim() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(labCode))
+                    {
+                        failed.Add($"{row.KAID} - Repeat Issue Lab Code required");
+                        continue;
+                    }
+
+                    var lab = await _context.Labs
+                        .FirstOrDefaultAsync(x =>
+                            x.LabCode == labCode &&
+                            x.IsActive);
+
+                    if (lab == null)
+                    {
+                        failed.Add($"{row.KAID} - Invalid or inactive Lab Code");
+                        continue;
+                    }
+
+                    bool duplicate = await _context.RepeatHistories
+                        .AnyAsync(x =>
+                            x.IssueId == issue.Id &&
+                            x.RepeatIssueDate == row.RepeatIssueDate);
+
+                    if (duplicate)
+                    {
+                        failed.Add($"{row.KAID} - Repeat already exists for this date");
+                        continue;
+                    }
+
+                    int repeatNo = (await _context.RepeatHistories
+                        .Where(x => x.IssueId == issue.Id)
+                        .MaxAsync(x => (int?)x.RepeatNo) ?? 0) + 1;
+
+                    var repeat = new RepeatHistory
+                    {
+                        IssueId = issue.Id,
+
+                        KAID = issue.KAID,
+                        ClientId = issue.ClientId,
+                        ClientCode = issue.ClientCode,
+
+                        RepeatNo = repeatNo,
+
+                        RepeatIssueDate = row.RepeatIssueDate.Value,
+                        RepeatIssueWeight = row.RepeatWeight.Value,
+
+                        RepeatIssueLabId = lab.Id,
+                        RepeatIssueLabCode = lab.LabCode,
+
+                        IsReturned = false,
+
+                        Remarks = "Issue but not returned",
+
+                        CreatedBy = User.Identity?.Name,
+                        CreatedDate = DateTime.Now
+                    };
+
+                    _context.RepeatHistories.Add(repeat);
+
+                    issue.IsRepeat = true;
+                    issue.RepeatCount = repeatNo;
+
+                    issue.ModifiedBy = User.Identity?.Name;
+                    issue.ModifiedDate = DateTime.Now;
+
+                    updated++;
+                }
+                catch (Exception ex)
                 {
-                    failed.Add($"{row.KAID} - Stone not yet returned");
-                    continue;
+                    failed.Add($"{row.KAID} - {ex.Message}");
                 }
-
-                if (!row.IsRepeat)
-                    continue;
-
-                issue.IsRepeat = true;
-
-                issue.RepeatCount++;
-
-               
-
-                updated++;
             }
 
             await _context.SaveChangesAsync();

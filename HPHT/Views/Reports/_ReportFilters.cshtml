@@ -1,0 +1,50 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var clients = ViewBag.Clients as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<form method="get" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">From Date</label>
+                <input type="date"
+                       name="fromDate"
+                       value="@ViewBag.FromDate"
+                       class="form-control" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">To Date</label>
+                <input type="date"
+                       name="toDate"
+                       value="@ViewBag.ToDate"
+                       class="form-control" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Client</label>
+                <select name="ccode" class="form-select">
+                    <option value="">-- All Clients --</option>
+                    @foreach (var client in clients)
+                    {
+                        if (ViewBag.CCode?.ToString() == client.Value)
+                        {
+                            <option value="@client.Value" selected>@client.Text</option>
+                        }
+                        else
+                        {
+                            <option value="@client.Value">@client.Text</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    View
+                </button>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,112 @@
+@model IEnumerable<HPHT.Models.RepeatHistory>
+@{
+    ViewData["Title"] = "Repeated Stones Report";
+    var data = Model?.ToList() ?? new List<HPHT.Models.RepeatHistory>();
+    int totalClients = data.Select(x => x.ClientCode).Distinct().Count();
+    decimal repeatIssueWeight = data.Sum(x => x.RepeatIssueWeight);
+    decimal repeatReturnWeight = data.Sum(x => x.RepeatReturnWeight ?? 0);
+    int returned = data.Count(x => x.IsReturned);
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Repeated Stones Report</h2>
+            <div class="text-muted">RepeatHistory • Repeat Issue Date • Client-wise</div>
+        </div>
+        <a asp-action="ExportRepeatedReport"
+           asp-route-ccode="@ViewBag.CCode"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn btn-success">
+            Export Excel
+        </a>
+    </div>
+
+    @await Html.PartialAsync("_ReportFilters")
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Clients</small><h3>@totalClients</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Repeat Records</small><h3>@data.Count</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Repeat Issue Weight</small><h3>@repeatIssueWeight.ToString("N3")</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Returned / Pending</small><h3>@returned / @(data.Count - returned)</h3></div></div></div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">Client-wise Summary</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped mb-0">
+                <thead>
+                    <tr><th>Client</th><th>Repeat Records</th><th>Issue Weight</th><th>Return Weight</th><th>Returned</th><th>Pending</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var g in data.GroupBy(x => x.Issue?.Client?.Name ?? "Unknown Client").OrderBy(x => x.Key))
+                {
+                    <tr>
+                        <td>@g.Key</td>
+                        <td>@g.Count()</td>
+                        <td>@g.Sum(x => x.RepeatIssueWeight).ToString("N3")</td>
+                        <td>@g.Sum(x => x.RepeatReturnWeight ?? 0).ToString("N3")</td>
+                        <td>@g.Count(x => x.IsReturned)</td>
+                        <td>@g.Count(x => !x.IsReturned)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header fw-bold">Repeated Stones Details</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Repeat Date</th><th>Client</th><th>Client ID</th><th>KAID</th>
+                        <th>Repeat No</th><th>Repeat Issue Weight</th>
+                        <th>Repeat Return Date</th><th>Repeat Return Weight</th>
+                        <th>Status</th><th>Remarks</th><th>Original Issue Date</th><th>Original Weight</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var x in data)
+                {
+                    <tr>
+                        <td>@x.RepeatIssueDate.ToString("dd-MM-yyyy")</td>
+                        <td>@x.Issue?.Client?.Name</td>
+                        <td>@x.ClientId</td>
+                        <td>@x.KAID</td>
+                        <td>@x.RepeatNo</td>
+                        <td>@x.RepeatIssueWeight.ToString("N3")</td>
+                        <td>@x.RepeatReturnDate?.ToString("dd-MM-yyyy")</td>
+                        <td>@x.RepeatReturnWeight?.ToString("N3")</td>
+                        <td>
+                            @if (x.IsReturned)
+                            {
+                                <span class="badge bg-success">Returned</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            }
+                        </td>
+                        <td>@x.Remarks</td>
+                        <td>@x.Issue?.IssueDate?.ToString("dd-MM-yyyy")</td>
+                        <td>@x.Issue?.IssueWeight?.ToString("N3")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

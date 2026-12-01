@@ -225,26 +225,21 @@
 
         let html = `
     <table class="preview-table">
-
     <thead>
-
     <tr>
-
     <th>Sr No</th>
     <th>Client Name</th>
     <th>Client Code</th>
-    <th>Client ID</th>
-    <th>PCS</th>
+    <th>Client ID</th>  
     <th>Issue Weight</th>
     <th>Shape</th>
     <th>Issue Date</th>
     <th>Rough Type</th>
-    <th>Return Date</th>
     <th>Return Weight</th>
+    <th>Return Date</th>   
     <th>Remarks</th>
-
+    <th>Issue Lab Code</th>
     </tr>
-
     </thead>
 
     <tbody>
@@ -254,19 +249,19 @@
 
             html += `
     <tr>
-
     <td>${r.srNo}</td>
     <td>${r.clientName}</td>
     <td>${r.clientCode}</td>
     <td>${r.clientId}</td>
-    <td>${r.pcs}</td>
     <td>${r.issueWeight}</td>
     <td>${r.shape}</td>
     <td>${r.issueDate}</td>
     <td>${r.roughType}</td>
-    <td>${r.returnDate}</td>
     <td>${r.returnWeight}</td>
+    <td>${r.returnDate}</td>
+
     <td>${r.remarks}</td>
+    <td>${r.issueLabCode ?? ''}</td>
 
     </tr>
     `;
@@ -331,10 +326,7 @@
                     ClientId:
                         x.clientId,
 
-                    pcs:
-                        x.pcs
-                            ? parseInt(x.pcs)
-                            : null,
+                   
 
                     issueWeight:
                         parseFloat(
@@ -351,19 +343,19 @@
 
                     roughType:
                         x.roughType,
-
-                    returnDate:
-                        formatDate(
-                            x.returnDate
-                        ),
-
                     returnWeight:
                         parseFloat(
                             x.returnWeight
                         ),
 
+                    returnDate:
+                        formatDate(
+                            x.returnDate
+                        ),                    
+
                     remarks:
-                        x.remarks
+                        x.remarks,
+                        IssueLabCode: x.issueLabCode
 
                 })
             );

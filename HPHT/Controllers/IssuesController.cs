@@ -62,7 +62,24 @@ namespace HPHT.Controllers
     .Skip((page - 1) * pageSize)
     .Take(pageSize)
     .ToListAsync();
+            var labIds = issues
+    .Where(x => x.IssueLabId.HasValue)
+    .Select(x => x.IssueLabId.Value)
+    .Distinct()
+    .ToList();
 
+            var labNames = await _context.Labs
+                .Where(x => labIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.LabName);
+
+            foreach (var issue in issues)
+            {
+                if (issue.IssueLabId.HasValue &&
+                    labNames.TryGetValue(issue.IssueLabId.Value, out var labName))
+                {
+                    issue.IssueLabName = labName;
+                }
+            }
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = (int)Math.Ceiling(totalRecords / (double)pageSize);
 

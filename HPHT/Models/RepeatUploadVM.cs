@@ -12,6 +12,8 @@
 
         public decimal? RepeatReturnWeight { get; set; }
 
+        public string? RepeatIssueLabCode { get; set; }
+
         public string? Remarks { get; set; }
 
         // Preview only

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HPHT.Models
@@ -41,7 +42,10 @@ namespace HPHT.Models
         public DateTime? ModifiedDate { get; set; }
 
         public string? ModifiedBy { get; set; }
+    
+        public int? RepeatIssueLabId { get; set; }
 
+        public string? RepeatIssueLabCode { get; set; }
 
     }
 }

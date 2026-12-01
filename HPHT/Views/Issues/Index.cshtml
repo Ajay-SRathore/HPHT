@@ -200,20 +200,16 @@
             <tr>
 
                 <th>KAID</th>
-                <th>Client ID</th>
-                <th>Lot No</th>
-                <th>Client</th>
-                <th>Pkt No</th>
-                <th>PCS</th>
+                <th>Client ID</th>               
+                <th>Client</th>                            
                 <th>Issue Date</th>
                 <th>Issue Wt</th>
-                <th>Shape</th>
-                <th>Exp</th>
-                <th>Price</th>
+                <th>Shape</th>               
                 <th>Remarks</th>
                 <th>Return Date</th>
                 <th>Return Wt</th>
-
+                <th>Issue Lab Code</th>
+                <th>Lab Name</th>   
             </tr>
 
         </thead>
@@ -225,11 +221,8 @@
                 <tr>
 
                     <td>@item.KAID</td>
-                    <td>@item.ClientId</td>
-                    <td>@item.LotNo</td>
-                    <td>@item.Client?.Name</td>
-                    <td>@item.PktNo</td>
-                    <td>@item.PCS</td>
+                    <td>@item.ClientId</td>                   
+                    <td>@item.Client?.Name</td>                    
 
                     <td>@item.IssueDate?.ToString("dd-MMM-yy")</td>
 
@@ -237,15 +230,14 @@
 
                     <td>@item.Shape</td>
 
-                    <td>@item.Exp</td>
-
-                    <td>@item.Price</td>
-
+                    
                     <td>@item.Remarks</td>
 
                     <td>@item.RETURNDATE?.ToString("dd-MMM-yy")</td>
 
                     <td>@item.RETURNWEIGHT</td>
+                    <td>@item.IssueLabCode</td>
+                <td>@item.IssueLabName</td>
 
                 </tr>
             }

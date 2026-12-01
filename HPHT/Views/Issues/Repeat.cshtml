@@ -8,7 +8,6 @@
 
     <div class="col-md-3">
         <label>Client Code</label>
-
         <input type="number"
                id="clientCode"
                class="form-control" />
@@ -16,23 +15,17 @@
 
     <div class="col-md-3">
         <label>KAID</label>
-
         <input type="text"
                id="kaid"
                class="form-control" />
     </div>
 
     <div class="col-md-3">
-
         <br />
-
         <button class="btn btn-primary"
                 onclick="searchStone()">
-
             Search
-
         </button>
-
     </div>
 
 </div>
@@ -47,308 +40,175 @@
         class="btn btn-success"
         style="display:none"
         onclick="saveRepeat()">
-
     Save Repeat
-
 </button>
 
 <script>
 
-    let result = [];
+    function localToday() {
+        const d = new Date();
+
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+    }
 
     function searchStone() {
 
         const clientCode =
-            document
-                .getElementById(
-                    "clientCode"
-                )
-                .value;
+            document.getElementById("clientCode").value;
 
         const kaid =
-            document
-                .getElementById(
-                    "kaid"
-                )
-                .value;
+            document.getElementById("kaid").value;
 
         fetch(
-            `/api/issues/repeat-search?clientCode=${clientCode}&kaid=${kaid}`
+            `/api/issues/repeat-search?clientCode=${clientCode}&kaid=${encodeURIComponent(kaid)}`
         )
-            .then(
-                r => r.json()
-            )
-            .then(
-                data => {
-
-                    result = data;
-
-                    renderTable(
-                        data
-                    );
-
-                }
-            );
+        .then(r => r.json())
+        .then(data => renderTable(data))
+        .catch(err => alert(err));
     }
 
     function renderTable(data) {
 
         let html = `
             <thead>
-
-            <tr>
-
-            <th>Repeat</th>
-
-            <th>KAID</th>
-
-            <th>Client</th>
-
-            <th>Shape</th>
-
-            <th>Weight</th>
-
-            <th>Return Weight</th>
-            <th>Last Repeat Weight</th>
-                 <th>Repeat Count</th>
-
-            <th>Repeat Weight</th>
-
-           
-
-            </tr>
-
+                <tr>
+                    <th>Repeat</th>
+                    <th>KAID</th>
+                    <th>Client</th>
+                    <th>Shape</th>
+                    <th>Original Issue Weight</th>
+                    <th>Return Weight</th>
+                    <th>Last Repeat Weight</th>
+                    <th>Repeat Count</th>
+                    <th>Repeat Issue Date</th>
+                    <th>Repeat Weight</th>
+                    <th>Repeat Issue Lab Code</th>
+                </tr>
             </thead>
-
             <tbody>
-                `; console.log(data);
+        `;
 
         data.forEach(x => {
 
             html += `
+                <tr data-id="${x.id}"
+                    data-kaid="${x.kaid}">
 
-            <tr
-            data-id="${x.id}"
-            data-kaid="${x.kaid}"
-            >
-
-            <td>
-
-              <input type="checkbox"
-           class="repeat-check"
-           ${!x.isReturned ? 'disabled' : ''} />
-
-            </td>
-
-            <td>
-
-            ${x.kaid}
-
-            </td>
-
-            <td>
-
-            ${x.clientName}
-
-            </td>
-
-            <td>
-
-            ${x.shape}
-
-            </td>
-                <td>
-
-                ${x.issueWeight}
-
-                </td>
-
-            <td>
-
-                       ${x.returnWeight ?? ''}
-
-            </td>
-                <td>
-
-                ${x.repeatWeight ?? ''}
-
-                </td>
-                     <td>
-
-                    ${x.repeatCount}
-
+                    <td>
+                        <input type="checkbox"
+                               class="repeat-check"
+                               ${!x.isReturned ? 'disabled' : ''} />
                     </td>
-            <td>
 
-            <input
-            type="number"
-            step="0.001"
-            class="form-control repeat-weight"/>
+                    <td>${x.kaid ?? ''}</td>
+                    <td>${x.clientName ?? ''}</td>
+                    <td>${x.shape ?? ''}</td>
+                    <td>${x.issueWeight ?? ''}</td>
+                    <td>${x.returnWeight ?? ''}</td>
+                    <td>${x.lastRepeatWeight ?? ''}</td>
+                    <td>${x.repeatCount ?? 0}</td>
 
-            </td>
+                    <td>
+                        <input type="date"
+                               class="form-control repeat-date"
+                               value="${localToday()}" />
+                    </td>
 
-            
+                    <td>
+                        <input type="number"
+                               step="0.001"
+                               class="form-control repeat-weight" />
+                    </td>
 
-            </tr>
+                    <td>
+                        <input type="text"
+                               class="form-control repeat-lab"
+                               placeholder="Enter Lab Code" />
+                    </td>
 
+                </tr>
             `;
-
         });
 
-        html += `
-            </tbody>
-            `;
+        html += `</tbody>`;
 
-        document
-            .getElementById(
-                "resultTable"
-            )
-            .innerHTML =
-            html;
+        document.getElementById("resultTable").innerHTML = html;
 
-        document
-            .getElementById(
-                "saveBtn"
-            )
-            .style
-            .display =
-            data.length
-                ?
-                "inline-block"
-                :
-                "none";
+        document.getElementById("saveBtn").style.display =
+            data.length ? "inline-block" : "none";
     }
 
-    function saveRepeat() {
+    async function saveRepeat() {
 
         let rows = [];
 
-        document
-            .querySelectorAll(
-                "#resultTable tbody tr"
-            )
+        document.querySelectorAll("#resultTable tbody tr")
             .forEach(r => {
 
                 const checked =
-                    r.querySelector(
-                        ".repeat-check"
-                    )
-                        .checked;
+                    r.querySelector(".repeat-check").checked;
 
                 if (!checked)
                     return;
 
                 rows.push({
 
-                    id:
-                        parseInt(
-                            r.dataset.id
-                        ),
+                    id: parseInt(r.dataset.id),
 
-                    kaid:
-                        r.dataset.kaid,
+                    kaid: r.dataset.kaid,
 
-                    isRepeat:
-                        true,
+                    isRepeat: true,
 
-                    repeatWeight:
-                        parseFloat(
-                            r.querySelector(
-                                ".repeat-weight"
-                            )
-                                .value
-                        )
+                    repeatWeight: parseFloat(
+                        r.querySelector(".repeat-weight").value
+                    ),
 
+                    repeatIssueDate:
+                        r.querySelector(".repeat-date").value,
+
+                    repeatIssueLabCode:
+                        r.querySelector(".repeat-lab").value.trim()
                 });
-
             });
 
-        if (
-            rows.length === 0
-        ) {
-
-            alert(
-                "Select at least one stone"
-            );
-
+        if (rows.length === 0) {
+            alert("Select at least one stone");
             return;
-
         }
 
-        fetch(
+        const response = await fetch(
             "/api/issues/save-repeat",
             {
-
-                method:
-                    "POST",
+                method: "POST",
 
                 headers: {
-                    "Content-Type":
-                        "application/json"
+                    "Content-Type": "application/json"
                 },
 
-                body:
-                    JSON.stringify(
-                        rows
-                    )
+                body: JSON.stringify(rows)
+            }
+        );
 
-            })
-            .then(
-                async r => {
+        const data = await response.json();
 
-                    const txt =
-                        await r.text();
+        if (!response.ok) {
+            alert(data.message || "Error while saving Repeat");
+            return;
+        }
 
-                    if (!r.ok)
-                        throw txt;
+        let msg = `Repeated ${data.updatedCount} stones`;
 
-                    return JSON.parse(
-                        txt
-                    );
+        if (data.failed && data.failed.length) {
+            msg += "\n\nFailed:\n" + data.failed.join("\n");
+        }
 
-                })
-            .then(
-                data => {
+        alert(msg);
 
-                    let msg =
-                        `Repeated ${data.updatedCount} stones`;
-
-                    if (
-                        data.failed
-                        &&
-                        data.failed.length
-                    ) {
-
-                        msg +=
-                            `\n\nFailed:\n`;
-
-                        msg +=
-                            data.failed.join(
-                                "\n"
-                            );
-
-                    }
-
-                    alert(
-                        msg
-                    );
-
-                    searchStone();
-
-                })
-            .catch(
-                e => {
-
-                    console.log(
-                        e
-                    );
-
-                    alert(
-                        e
-                    );
-
-                });
-
+        searchStone();
     }
 
 </script>

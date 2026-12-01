@@ -1,0 +1,483 @@
+@model List<HPHT.Models.Issues>
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Date Wise Issue Report";
+
+    var clients =
+        ViewBag.Clients as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    int? selectedClient = ViewBag.CCode;
+
+    string fromDate =
+        ViewBag.FromDate as string ?? "";
+
+    string toDate =
+        ViewBag.ToDate as string ?? "";
+
+    int totalStones =
+        ViewBag.TotalStones ?? 0;
+
+    decimal totalIssueWeight =
+        ViewBag.TotalIssueWeight ?? 0m;
+
+    int totalPCS =
+        ViewBag.TotalPCS ?? 0;
+
+    int clientCount =
+        ViewBag.ClientCount ?? 0;
+
+    string selectedClientName =
+        ViewBag.SelectedClientName as string
+        ?? "All Clients";
+}
+
+<div class="container-fluid py-3">
+
+    <!-- ========================================================= -->
+    <!-- TITLE -->
+    <!-- ========================================================= -->
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+
+            <h2 class="mb-1">
+                Date Wise Issued Stones Report
+            </h2>
+
+            <div class="text-muted">
+                Client = Party
+                |
+                @selectedClientName
+            </div>
+
+        </div>
+
+        <div>
+
+            <a asp-controller="Reports"
+               asp-action="Index"
+               class="btn btn-outline-secondary me-2">
+                Back
+            </a>
+
+            <a asp-controller="Reports"
+               asp-action="ExportDateWiseIssueReport"
+               asp-route-ccode="@selectedClient"
+               asp-route-fromDate="@fromDate"
+               asp-route-toDate="@toDate"
+               class="btn btn-success">
+                Export Excel
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- FILTER -->
+    <!-- ========================================================= -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form method="get"
+                  asp-controller="Reports"
+                  asp-action="DateWiseIssueReport">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            From Date
+                        </label>
+
+                        <input type="date"
+                               name="fromDate"
+                               value="@fromDate"
+                               class="form-control" />
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            To Date
+                        </label>
+
+                        <input type="date"
+                               name="toDate"
+                               value="@toDate"
+                               class="form-control" />
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Client
+                        </label>
+
+                        <select name="ccode"
+                                class="form-select">
+
+                            <option value="">
+                                -- All Clients --
+                            </option>
+
+                            @foreach (var client in clients)
+                            {
+                                if (selectedClient?.ToString()
+                                    == client.Value)
+                                {
+                                    <option value="@client.Value"
+                                            selected>
+                                        @client.Text
+                                    </option>
+                                }
+                                else
+                                {
+                                    <option value="@client.Value">
+                                        @client.Text
+                                    </option>
+                                }
+                            }
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-2">
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Apply
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SUMMARY CARDS -->
+    <!-- ========================================================= -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-muted">
+                        Clients
+                    </div>
+
+                    <h3 class="mb-0">
+                        @clientCount
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-muted">
+                        Total Stones
+                    </div>
+
+                    <h3 class="mb-0">
+                        @totalStones
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-muted">
+                        Total PCS
+                    </div>
+
+                    <h3 class="mb-0">
+                        @totalPCS
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <div class="text-muted">
+                        Issue Weight
+                    </div>
+
+                    <h3 class="mb-0">
+                        @totalIssueWeight.ToString("0.000")
+                    </h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CLIENT SUMMARY -->
+    <!-- ========================================================= -->
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+
+                <strong>
+                    Client Wise Summary
+                </strong>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-sm mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Client Code</th>
+                            <th>Client Name</th>
+                            <th>Stones</th>
+                            <th>PCS</th>
+                            <th>Issue Weight</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var clientGroup in Model
+                            .GroupBy(x => new
+                            {
+                                x.ClientCode,
+                                ClientName =
+                                    string.IsNullOrWhiteSpace(
+                                        x.Client?.Name)
+                                    ? "Unknown Client"
+                                    : x.Client!.Name
+                            })
+                            .OrderBy(x => x.Key.ClientName))
+                        {
+                            <tr>
+
+                                <td>
+                                    @clientGroup.Key.ClientCode
+                                </td>
+
+                                <td>
+                                    @clientGroup.Key.ClientName
+                                </td>
+
+                                <td>
+                                    @clientGroup.Count()
+                                </td>
+
+                                <td>
+                                    @clientGroup.Sum(
+                                        x => x.PCS ?? 0)
+                                </td>
+
+                                <td>
+                                    @clientGroup.Sum(
+                                        x => x.IssueWeight ?? 0)
+                                        .ToString("0.000")
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    }
+
+    <!-- ========================================================= -->
+    <!-- DATE WISE DETAIL -->
+    <!-- ========================================================= -->
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            No issued stones found for the selected filters.
+        </div>
+    }
+    else
+    {
+        foreach (var dateGroup in Model
+            .GroupBy(x => x.IssueDate?.Date)
+            .OrderBy(x => x.Key))
+        {
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header">
+
+                    <div class="d-flex justify-content-between">
+
+                        <strong>
+                            @(dateGroup.Key.HasValue
+                                ? dateGroup.Key.Value
+                                    .ToString("dd-MM-yyyy")
+                                : "No Issue Date")
+                        </strong>
+
+                        <span>
+
+                            Stones:
+                            <strong>
+                                @dateGroup.Count()
+                            </strong>
+
+                            &nbsp; | &nbsp;
+
+                            PCS:
+                            <strong>
+                                @dateGroup.Sum(
+                                    x => x.PCS ?? 0)
+                            </strong>
+
+                            &nbsp; | &nbsp;
+
+                            Weight:
+                            <strong>
+                                @dateGroup.Sum(
+                                    x => x.IssueWeight ?? 0)
+                                    .ToString("0.000")
+                            </strong>
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-striped table-sm mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Client ID</th>
+                                <th>KAID</th>
+                                <th>Sr No</th>
+                                <th>Lot No</th>
+                                <th>Pkt No</th>
+                                <th>PCS</th>
+                                <th>Issue Weight</th>
+                                <th>Shape</th>
+                                <th>Rough Type</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var item in dateGroup)
+                            {
+                                <tr>
+
+                                    <td>
+                                        @item.Client?.Name
+                                    </td>
+
+                                    <td>
+                                        @item.ClientId
+                                    </td>
+
+                                    <td>
+                                        @item.KAID
+                                    </td>
+
+                                    <td>
+                                        @item.SrNo
+                                    </td>
+
+                                    <td>
+                                        @item.LotNo
+                                    </td>
+
+                                    <td>
+                                        @item.PktNo
+                                    </td>
+
+                                    <td>
+                                        @item.PCS
+                                    </td>
+
+                                    <td>
+                                        @item.IssueWeight
+                                    </td>
+
+                                    <td>
+                                        @item.Shape
+                                    </td>
+
+                                    <td>
+                                        @item.ROUGHTYPE
+                                    </td>
+
+                                    <td>
+                                        @item.Remarks
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+        }
+    }
+
+</div>

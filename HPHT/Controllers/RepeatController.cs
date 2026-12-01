@@ -71,7 +71,8 @@ namespace HPHT.Controllers
                             ? returnWeight
                             : null,
 
-                    Remarks = ws.Cells[row, 6].Text
+                    Remarks = ws.Cells[row, 6].Text,
+                    RepeatIssueLabCode = ws.Cells[row, 7].Text.Trim()
                 };
 
                 var issue = await _context.Issues
@@ -264,7 +265,7 @@ namespace HPHT.Controllers
                     }
 
                     if (row.RepeatReturnDate.HasValue &&
-                        row.RepeatReturnDate < row.RepeatIssueDate)
+                        row.RepeatReturnDate < row.RepeatIssueDate)    
                     {
                         failed.Add($"{row.KAID} - Return Date cannot be before Issue Date");
                         continue;
